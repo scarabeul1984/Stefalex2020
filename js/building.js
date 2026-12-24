@@ -238,14 +238,21 @@ export function buildBuilding(scene, photos = {}) {
   }
 
   /* ---------- Windows on outer walls ---------- */
+  let windowCounter = 0;
   function windowUnit(x, z, ry) {
     const g = new THREE.Group();
     g.position.set(x, 2.55, z); g.rotation.y = ry;
     group.add(g);
     let glowMat;
-    if (photos.windowNight || photos.window) {
-      const wt = new THREE.CanvasTexture(photos.windowNight || photos.window);
+    const windowViews = [photos.windowNight, photos.windowGarden, photos.windowStreet, photos.window].filter(Boolean);
+    if (windowViews.length) {
+      const view = windowViews[windowCounter % windowViews.length];
+      const wt = new THREE.CanvasTexture(view);
       wt.colorSpace = THREE.SRGBColorSpace;
+      wt.wrapS = THREE.RepeatWrapping;
+      if (windowCounter % 2 === 1) { wt.repeat.x = -1; }
+      wt.offset.x = (windowCounter % 3) * 0.07;
+      windowCounter++;
       glowMat = new THREE.MeshBasicMaterial({ map: wt });
       glowMat.color.setScalar(1.12);
     } else {
@@ -487,53 +494,100 @@ export function buildBuilding(scene, photos = {}) {
     return sp;
   }
   function christmasTree(x, z, s = 1) {
-    blobShadow(x, z, 3.2 * s, 3.2 * s);
-    cyl(0.09 * s, 0.13 * s, 0.7 * s, darkWood, x, 0.35 * s, z, {});
-    const layers = [[1.35, 1.3, 1.0], [1.18, 1.2, 1.55], [1.0, 1.1, 2.1], [0.8, 1.0, 2.62], [0.58, 0.92, 3.1], [0.36, 0.85, 3.55]];
-    layers.forEach(([r, h, y], i) => {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s, 22), i % 2 ? pineMat2 : pineMat);
-      cone.position.set(x, y * s, z);
-      cone.castShadow = cone.receiveShadow = true;
-      group.add(cone);
-    });
-    const ornamentCols = [0xc0392b, 0xd4af37, 0xe8e0cc, 0x8e2f32, 0xf2c879];
-    for (let i = 0; i < 90; i++) {
-      const yy = 0.85 + Math.random() * 2.9;
-      const rr = (1.42 - (yy - 0.85) * 0.34) * s * (0.82 + Math.random() * 0.2);
-      const a = Math.random() * Math.PI * 2;
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 10, 8),
-        mat({ color: ornamentCols[i % ornamentCols.length], roughness: 0.25, metalness: 0.65, envMapIntensity: 1.1 }));
-      bulb.position.set(x + Math.cos(a) * rr, yy * s, z + Math.sin(a) * rr);
-      group.add(bulb);
+    blobShadow(x, z, 3.4 * s, 3.4 * s);
+    cyl(0.09 * s, 0.14 * s, 0.75 * s, darkWood, x, 0.37 * s, z, {});
+    cyl(0.34 * s, 0.42 * s, 0.3 * s, mat({ color: 0x6e2f2a, roughness: 0.7 }), x, 0.15 * s, z, {});
+    // foliage profile: radius at height y (0.7..3.9)
+    const radiusAt = (y) => Math.max(0.06, 1.42 - (y - 0.7) * 0.42);
+    // dark inner core so no gaps show through
+    const core = new THREE.Mesh(new THREE.ConeGeometry(1.28 * s, 3.3 * s, 18),
+      mat({ color: 0x16351f, roughness: 1, flatShading: true }));
+    core.position.set(x, 2.3 * s, z);
+    core.castShadow = core.receiveShadow = true;
+    group.add(core);
+    // volumetric branch puffs in drooping tiers
+    const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+    const greens = [0x173d22, 0x1e4a2b, 0x265434, 0x14331c, 0x2b5f38];
+    const puffMats = greens.map(c => mat({ color: c, roughness: 0.96, flatShading: true }));
+    const surfacePoints = [];
+    for (let tier = 0; tier < 11; tier++) {
+      const y = 0.78 + tier * 0.3;
+      const r = radiusAt(y);
+      const count = Math.max(5, Math.round(r * 13));
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + tier * 0.55 + (Math.random() - 0.5) * 0.25;
+        const rr = r * (0.86 + Math.random() * 0.18);
+        const px = x + Math.cos(a) * rr * s;
+        const pz = z + Math.sin(a) * rr * s;
+        const py = (y + (Math.random() - 0.5) * 0.12 - rr * 0.1) * s;
+        const puff = new THREE.Mesh(puffGeo, puffMats[(tier + i) % puffMats.length]);
+        const ps = (0.3 + Math.random() * 0.14) * s * (1.15 - tier * 0.045);
+        puff.scale.set(ps * 1.5, ps * 0.72, ps * 1.5);
+        puff.position.set(px, py, pz);
+        puff.rotation.set(Math.random() * 0.6, a, Math.random() * 0.6);
+        puff.castShadow = puff.receiveShadow = true;
+        group.add(puff);
+        surfacePoints.push({ px, py, pz, a, ps });
+      }
     }
-    for (let i = 0; i < 70; i++) {
-      const yy = 0.9 + Math.random() * 2.85;
-      const rr = (1.44 - (yy - 0.9) * 0.34) * s;
-      const a = i * 2.4;
-      const lx = x + Math.cos(a) * rr, lz = z + Math.sin(a) * rr;
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.028 * s, 8, 6),
+    // ornaments sit ON the foliage puffs, slightly embedded, with a tiny cap
+    const ornamentCols = [0xb03a2e, 0xd4af37, 0xe8e0cc, 0x8e2f32, 0xf2c879, 0x7a4a6e];
+    const ornamentMats = ornamentCols.map(c => mat({ color: c, roughness: 0.18, metalness: 0.75, envMapIntensity: 1.25 }));
+    const capMat = mat({ color: 0xc9a24d, roughness: 0.3, metalness: 0.9 });
+    const shuffled = surfacePoints.filter((_, i) => i % 2 === 0).sort(() => Math.random() - 0.5);
+    shuffled.slice(0, 85).forEach((pt, i) => {
+      const r = (0.066 + Math.random() * 0.024) * s;
+      const ox = pt.px + Math.cos(pt.a) * pt.ps * 1.3;
+      const oz = pt.pz + Math.sin(pt.a) * pt.ps * 1.3;
+      const oy = pt.py - r * 0.55;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), ornamentMats[i % ornamentMats.length]);
+      bulb.position.set(ox, oy, oz);
+      bulb.castShadow = true;
+      group.add(bulb);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.32, r * 0.38, r * 0.45, 8), capMat);
+      cap.position.set(ox, oy + r * 1.05, oz);
+      group.add(cap);
+    });
+    // warm light string spiralling on the surface
+    for (let i = 0; i < 110; i++) {
+      const y = 0.85 + (i / 110) * 2.95;
+      const a = i * 0.62;
+      const rr = radiusAt(y) * 1.14;
+      const lx = x + Math.cos(a) * rr * s;
+      const lz = z + Math.sin(a) * rr * s;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.034 * s, 8, 6),
         new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
-      dot.position.set(lx, yy * s, lz);
+      dot.position.set(lx, y * s, lz);
       group.add(dot);
-      if (i % 7 === 0) animated.treeLights.push(glowSprite(lx, yy * s, lz, 0.34 * s, 0xffbe78, 0.5));
+      if (i % 6 === 0) animated.treeLights.push(glowSprite(lx, y * s, lz, 0.44 * s, 0xffbe78, 0.55));
+    }
+    // gold ribbon garland spiralling the other way
+    for (let i = 0; i < 60; i++) {
+      const y = 0.95 + (i / 60) * 2.7;
+      const a = -i * 0.55 + 2;
+      const rr = radiusAt(y) * 1.12;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.032 * s, 8, 6),
+        mat({ color: 0xd4af37, roughness: 0.25, metalness: 0.85, envMapIntensity: 1.1 }));
+      bead.position.set(x + Math.cos(a) * rr * s, y * s, z + Math.sin(a) * rr * s);
+      group.add(bead);
     }
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.17 * s),
       mat({ color: 0xf2c879, roughness: 0.2, metalness: 0.9, emissive: 0x8a5a1a, emissiveIntensity: 0.7 }));
-    star.position.set(x, 4.08 * s, z); star.scale.y = 1.5;
+    star.position.set(x, 4.12 * s, z); star.scale.y = 1.5;
     group.add(star);
-    glowSprite(x, 4.08 * s, z, 0.9 * s, 0xffd9a0, 0.6);
-    const treeLight = new THREE.PointLight(0xffb36b, 14, 9, 2);
+    glowSprite(x, 4.12 * s, z, 0.95 * s, 0xffd9a0, 0.6);
+    const treeLight = new THREE.PointLight(0xffb36b, 15, 9.5, 2);
     treeLight.position.set(x, 2.1 * s, z);
     group.add(treeLight);
     animated.fires.push(treeLight);
-    // gifts
     const giftCols = [0x8e2f32, 0x2a5c38, 0xd9c7a9, 0x37505e];
-    [[-1.15, 0.55, 0.62], [0.95, 0.75, 0.5], [-0.35, 1.15, 0.44], [1.25, -0.25, 0.4]].forEach(([gx, gz, gs], i) => {
+    [[-1.2, 0.6, 0.62], [1.0, 0.8, 0.5], [-0.35, 1.25, 0.44], [1.3, -0.2, 0.4], [-1.35, -0.35, 0.46]].forEach(([gx, gz, gs], i) => {
       box(gs * s, gs * 0.72 * s, gs * s, mat({ color: giftCols[i % 4], roughness: 0.55 }),
         x + gx * s, gs * 0.36 * s, z + gz * s, { ry: i * 0.5 });
       box(gs * 1.02 * s, gs * 0.16 * s, gs * 0.2 * s, gold, x + gx * s, gs * 0.74 * s, z + gz * s, { ry: i * 0.5 });
+      box(gs * 0.2 * s, gs * 0.16 * s, gs * 1.02 * s, gold, x + gx * s, gs * 0.74 * s, z + gz * s, { ry: i * 0.5 });
     });
-    colliders.push({ minX: x - 1.25 * s, maxX: x + 1.25 * s, minZ: z - 1.25 * s, maxZ: z + 1.25 * s });
+    colliders.push({ minX: x - 1.3 * s, maxX: x + 1.3 * s, minZ: z - 1.3 * s, maxZ: z + 1.3 * s });
   }
   function garland(x, y, z, length, ry = 0) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; group.add(g);
