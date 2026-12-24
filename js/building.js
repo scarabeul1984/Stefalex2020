@@ -244,7 +244,7 @@ export function buildBuilding(scene, photos = {}) {
     g.position.set(x, 2.55, z); g.rotation.y = ry;
     group.add(g);
     let glowMat;
-    const windowViews = [photos.windowNight, photos.windowGarden, photos.windowStreet, photos.window].filter(Boolean);
+    const windowViews = [photos.windowMarket, photos.windowNight, photos.windowVillage, photos.windowGarden, photos.windowStreet].filter(Boolean);
     if (windowViews.length) {
       const view = windowViews[windowCounter % windowViews.length];
       const wt = new THREE.CanvasTexture(view);
