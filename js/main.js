@@ -157,6 +157,7 @@ function routeRooms(from, to) {
   return [from, to];
 }
 function startTravel(points, opts = {}) {
+  $('#hoverLabel').hidden = true;
   const clean = [];
   for (const p of points) {
     const v = new THREE.Vector3(p.x, 1.68, p.z);
