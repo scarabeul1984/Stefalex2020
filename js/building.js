@@ -12,7 +12,7 @@ export function buildBuilding(scene, photos = {}) {
   const colliders = [];
   const interactives = [];
   const doors = [];
-  const animated = { chandeliers: [], fires: [], samples: [], dust: null };
+  const animated = { chandeliers: [], fires: [], samples: [], dust: null, snow: null, treeLights: [] };
 
   const mat = (opts) => new THREE.MeshStandardMaterial(opts);
   const darkWood = mat({ map: woodTexture('#5d3a1f', 'drept', 512), roughness: 0.62, metalness: 0.04 });
@@ -86,8 +86,8 @@ export function buildBuilding(scene, photos = {}) {
     tex.repeat.set(5, 5);
     const floorMat = new THREE.MeshPhysicalMaterial({
       map: tex, bumpMap: tex, bumpScale: 0.6,
-      roughness: room.id === 'galeria' ? 0.38 : 0.48, metalness: 0.0,
-      clearcoat: 0.3, clearcoatRoughness: 0.36, envMapIntensity: 0.45
+      roughness: room.id === 'galeria' ? 0.3 : 0.38, metalness: 0.0,
+      clearcoat: 0.62, clearcoatRoughness: 0.22, envMapIntensity: 0.7
     });
     const floor = plane(ROOM_SIZE, ROOM_SIZE, floorMat, room.center.x, 0, room.center.z, {
       rx: -Math.PI / 2, userData: { type: 'floor', roomId: room.id }, interactive: true
@@ -243,8 +243,8 @@ export function buildBuilding(scene, photos = {}) {
     g.position.set(x, 2.55, z); g.rotation.y = ry;
     group.add(g);
     let glowMat;
-    if (photos.window) {
-      const wt = new THREE.CanvasTexture(photos.window);
+    if (photos.windowNight || photos.window) {
+      const wt = new THREE.CanvasTexture(photos.windowNight || photos.window);
       wt.colorSpace = THREE.SRGBColorSpace;
       glowMat = new THREE.MeshBasicMaterial({ map: wt });
       glowMat.color.setScalar(1.12);
@@ -466,6 +466,109 @@ export function buildBuilding(scene, photos = {}) {
     return g;
   }
 
+
+  /* ---------- Christmas decor helpers ---------- */
+  const pineMat = mat({ color: 0x1f4a2e, roughness: 0.95, flatShading: true });
+  const pineMat2 = mat({ color: 0x2a5c38, roughness: 0.95, flatShading: true });
+  function glowSprite(x, y, z, scale, color = 0xffc37a, opacity = 0.55) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    g.addColorStop(0, 'rgba(255,220,160,1)');
+    g.addColorStop(0.35, 'rgba(255,190,110,0.45)');
+    g.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c), color, transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    sp.position.set(x, y, z); sp.scale.setScalar(scale);
+    group.add(sp);
+    return sp;
+  }
+  function christmasTree(x, z, s = 1) {
+    blobShadow(x, z, 3.2 * s, 3.2 * s);
+    cyl(0.09 * s, 0.13 * s, 0.7 * s, darkWood, x, 0.35 * s, z, {});
+    const layers = [[1.35, 1.3, 1.0], [1.18, 1.2, 1.55], [1.0, 1.1, 2.1], [0.8, 1.0, 2.62], [0.58, 0.92, 3.1], [0.36, 0.85, 3.55]];
+    layers.forEach(([r, h, y], i) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s, 22), i % 2 ? pineMat2 : pineMat);
+      cone.position.set(x, y * s, z);
+      cone.castShadow = cone.receiveShadow = true;
+      group.add(cone);
+    });
+    const ornamentCols = [0xc0392b, 0xd4af37, 0xe8e0cc, 0x8e2f32, 0xf2c879];
+    for (let i = 0; i < 90; i++) {
+      const yy = 0.85 + Math.random() * 2.9;
+      const rr = (1.42 - (yy - 0.85) * 0.34) * s * (0.82 + Math.random() * 0.2);
+      const a = Math.random() * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 10, 8),
+        mat({ color: ornamentCols[i % ornamentCols.length], roughness: 0.25, metalness: 0.65, envMapIntensity: 1.1 }));
+      bulb.position.set(x + Math.cos(a) * rr, yy * s, z + Math.sin(a) * rr);
+      group.add(bulb);
+    }
+    for (let i = 0; i < 70; i++) {
+      const yy = 0.9 + Math.random() * 2.85;
+      const rr = (1.44 - (yy - 0.9) * 0.34) * s;
+      const a = i * 2.4;
+      const lx = x + Math.cos(a) * rr, lz = z + Math.sin(a) * rr;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.028 * s, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+      dot.position.set(lx, yy * s, lz);
+      group.add(dot);
+      if (i % 7 === 0) animated.treeLights.push(glowSprite(lx, yy * s, lz, 0.34 * s, 0xffbe78, 0.5));
+    }
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.17 * s),
+      mat({ color: 0xf2c879, roughness: 0.2, metalness: 0.9, emissive: 0x8a5a1a, emissiveIntensity: 0.7 }));
+    star.position.set(x, 4.08 * s, z); star.scale.y = 1.5;
+    group.add(star);
+    glowSprite(x, 4.08 * s, z, 0.9 * s, 0xffd9a0, 0.6);
+    const treeLight = new THREE.PointLight(0xffb36b, 14, 9, 2);
+    treeLight.position.set(x, 2.1 * s, z);
+    group.add(treeLight);
+    animated.fires.push(treeLight);
+    // gifts
+    const giftCols = [0x8e2f32, 0x2a5c38, 0xd9c7a9, 0x37505e];
+    [[-1.15, 0.55, 0.62], [0.95, 0.75, 0.5], [-0.35, 1.15, 0.44], [1.25, -0.25, 0.4]].forEach(([gx, gz, gs], i) => {
+      box(gs * s, gs * 0.72 * s, gs * s, mat({ color: giftCols[i % 4], roughness: 0.55 }),
+        x + gx * s, gs * 0.36 * s, z + gz * s, { ry: i * 0.5 });
+      box(gs * 1.02 * s, gs * 0.16 * s, gs * 0.2 * s, gold, x + gx * s, gs * 0.74 * s, z + gz * s, { ry: i * 0.5 });
+    });
+    colliders.push({ minX: x - 1.25 * s, maxX: x + 1.25 * s, minZ: z - 1.25 * s, maxZ: z + 1.25 * s });
+  }
+  function garland(x, y, z, length, ry = 0) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; group.add(g);
+    for (let i = 0; i <= 16; i++) {
+      const px = -length / 2 + (i / 16) * length;
+      const sag = Math.sin((i / 16) * Math.PI) * -0.16;
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), i % 2 ? pineMat2 : pineMat);
+      puff.scale.set(1.25, 0.8, 0.8);
+      puff.position.set(px, sag, 0);
+      g.add(puff);
+      if (i % 3 === 0) {
+        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6),
+          mat({ color: 0xb03a2e, roughness: 0.35 }));
+        berry.position.set(px, sag + 0.08, 0.1);
+        g.add(berry);
+      }
+      if (i % 4 === 2) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+        dot.position.set(px, sag - 0.04, 0.12);
+        g.add(dot);
+      }
+    }
+    return g;
+  }
+  function candle(x, y, z, h = 0.34) {
+    cyl(0.045, 0.05, h, mat({ color: 0xf3ead8, roughness: 0.6 }), x, y + h / 2, z, {});
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.11, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffc37a, transparent: true, opacity: 0.95 }));
+    flame.position.set(x, y + h + 0.07, z);
+    group.add(flame);
+    animated.fires.push(flame);
+    glowSprite(x, y + h + 0.08, z, 0.42, 0xffbe78, 0.5);
+  }
+
   /* ---------- Furnish each room ---------- */
   for (const room of ROOMS) {
     const { x, z } = room.center;
@@ -475,6 +578,7 @@ export function buildBuilding(scene, photos = {}) {
       pedestal(room, x - 5.7, z + 3.2, '#b98a58', 'herringbone', 'Herringbone');
       pedestal(room, x + 5.7, z + 3.2, '#68452f', 'chevron', 'Chevron');
       sofa(x - 4.9, z + 6.9, Math.PI, 0x5d4030);
+      christmasTree(x + 6.3, z + 6.1, 0.78);
       // columns
       for (const [cx, cz] of [[-6.4, -6.4], [6.4, -6.4], [-6.4, 6.4], [6.4, 6.4]]) {
         cyl(0.42, 0.5, WALL_H, marble, x + cx, WALL_H / 2, z + cz, { collider: true });
@@ -564,8 +668,17 @@ export function buildBuilding(scene, photos = {}) {
       const fireLight = new THREE.PointLight(0xff9a4a, 26, 11, 2);
       fireLight.position.set(x, 1.1, z - 6.9); group.add(fireLight);
       animated.fires.push(fireLight);
-      pedestal(room, x - 6.1, z - 5.1, '#9a5a3c', 'versailles', '25+ ani experiență');
+      pedestal(room, x - 6.3, z - 1.6, '#9a5a3c', 'versailles', '25+ ani experiență');
       pedestal(room, x + 6.1, z - 5.1, '#b98a58', 'herringbone', '900+ proiecte');
+      // Christmas dressing, like the greeting card
+      christmasTree(x - 6.15, z - 5.6, 0.92);
+      garland(x, 2.62, z - 7.5, 3.5);
+      garland(x - 4.6, 4.28, z - 8.28, 2.7);
+      garland(x + 4.6, 4.28, z - 8.28, 2.7);
+      candle(x - 1.35, 2.5, z - 7.62, 0.4);
+      candle(x + 1.35, 2.5, z - 7.62, 0.34);
+      candle(x - 0.32, 0.83, z + 1.5, 0.26);
+      glowSprite(x, 1.0, z - 6.7, 3.4, 0xff9a4a, 0.32);
     }
     if (room.id === 'ghid') {
       pedestal(room, x - 5.1, z - 4.9, '#d9c7a9', 'drept', 'Umiditatea șapei');
@@ -604,6 +717,25 @@ export function buildBuilding(scene, photos = {}) {
   group.add(dust);
   animated.dust = dust;
 
+
+  /* ---------- Falling snow beyond the north windows ---------- */
+  {
+    const snowCount = 1400;
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 52;
+      snowPos[i * 3 + 1] = Math.random() * 6;
+      snowPos[i * 3 + 2] = -26.5 - Math.random() * 3.5;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+      color: 0xffffff, size: 0.07, transparent: true, opacity: 0.9, depthWrite: false
+    }));
+    group.add(snow);
+    animated.snow = snow;
+  }
+
   function setGalleryFloor(wood, pattern) {
     const floor = roomFloors.galeria;
     if (!floor) return;
@@ -627,6 +759,19 @@ export function buildBuilding(scene, photos = {}) {
       if (fire.isPointLight) fire.intensity = 24 + Math.sin(t * 11) * 4 + Math.sin(t * 23.7) * 3;
       else fire.material.opacity = 0.82 + Math.sin(t * 13) * 0.1;
     }
+    if (animated.snow) {
+      const pos = animated.snow.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let y = pos.getY(i) - dt * (0.55 + (i % 5) * 0.09);
+        if (y < 0) y = 6;
+        pos.setY(i, y);
+        pos.setX(i, pos.getX(i) + Math.sin(t * 1.3 + i) * dt * 0.12);
+      }
+      pos.needsUpdate = true;
+    }
+    animated.treeLights.forEach((sp, i) => {
+      sp.material.opacity = 0.34 + Math.abs(Math.sin(t * 2.2 + i * 1.7)) * 0.34;
+    });
     if (animated.dust) {
       animated.dust.rotation.y = t * 0.004;
       animated.dust.position.y = Math.sin(t * 0.24) * 0.08;
