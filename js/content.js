@@ -87,7 +87,15 @@ export const ROOMS = [
     ]
   }
 ];
+const POSTER_PHOTOS = {
+  hol: ['living', 'samples'], lemnului: ['samples', 'living', 'samples'],
+  galeria: ['living', 'samples', 'living'], atelier: ['craftsman', 'samples'],
+  restaurare: ['craftsman', 'craftsman'], salon: ['living', 'craftsman'],
+  ghid: ['samples', 'living', 'samples'], deviz: ['living', 'samples'],
+  contact: ['window', 'living']
+};
 for (const room of ROOMS) {
+  room.posters.forEach((p, i) => { p.photo = (POSTER_PHOTOS[room.id] || ['living'])[i % 2]; });
   room.center = { x: room.gx * ROOM_SIZE, z: room.gz * ROOM_SIZE };
 }
 export const roomById = Object.fromEntries(ROOMS.map(r => [r.id, r]));

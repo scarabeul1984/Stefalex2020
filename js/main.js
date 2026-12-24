@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { buildBuilding } from './building.js?v=4';
 import { ROOMS, ROOM_SIZE, roomById, TOUR_ORDER, drawerHTML, bindDrawer } from './content.js?v=4';
 import { WOODS, PATTERNS } from './textures.js?v=4';
+import { PHOTOS } from './photos.js?v=5';
 
 const config = window.siteConfig || {};
 const $ = (s) => document.querySelector(s);
@@ -24,7 +25,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // static sun shadows: render once, keep 60fps
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
+renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
@@ -52,7 +53,32 @@ scene.add(fill);
 
 progress(42, 'Montăm parchetul, cameră cu cameră…');
 const buildStart = performance.now();
-const building = buildBuilding(scene);
+const photoImages = {};
+await Promise.all(Object.entries(PHOTOS).map(([key, src]) => new Promise((resolve) => {
+  const img = new Image();
+  img.onload = () => { photoImages[key] = img; resolve(); };
+  img.onerror = () => resolve();
+  img.src = src;
+})));
+// Image-based lighting: a tiny virtual room gives realistic reflections
+{
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x8a6a4a);
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xfff2dc });
+  winMat.color.multiplyScalar(6);
+  for (const [x, y, z, ry] of [[-6, 3, 0, Math.PI / 2], [6, 3, -2, -Math.PI / 2], [0, 3, -7, 0]]) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), winMat);
+    win.position.set(x, y, z); win.rotation.y = ry; envScene.add(win);
+  }
+  const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(14, 14),
+    new THREE.MeshBasicMaterial({ color: 0x6b4a35 }));
+  floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = -2; envScene.add(floorGlow);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.06).texture;
+  scene.environmentIntensity = 0.36;
+  pmrem.dispose();
+}
+const building = buildBuilding(scene, photoImages);
 console.info('[Casa Parchetului] building built in', Math.round(performance.now() - buildStart), 'ms');
 progress(78, 'Aprindem candelabrele…');
 

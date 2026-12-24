@@ -244,7 +244,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 6) {
   return y + lineHeight;
 }
 
-export function posterTexture({ title, subtitle = '', body = '', base = '#8a5a33', pattern = 'herringbone', dark = false }) {
+export function posterTexture({ title, subtitle = '', body = '', base = '#8a5a33', pattern = 'herringbone', dark = false }, photoImg = null) {
   const [c, ctx] = canvas(640, 840);
   const bg = ctx.createLinearGradient(0, 0, 0, 840);
   if (dark) { bg.addColorStop(0, '#2b1c11'); bg.addColorStop(1, '#17100b'); }
@@ -253,8 +253,14 @@ export function posterTexture({ title, subtitle = '', body = '', base = '#8a5a33
   // wood sample band
   ctx.save();
   ctx.beginPath(); ctx.rect(42, 42, 556, 300); ctx.clip();
-  const sample = woodTexture(base, pattern, 384).image;
-  ctx.drawImage(sample, 42, 42, 556, 300);
+  if (photoImg) {
+    const scale = Math.max(556 / photoImg.width, 300 / photoImg.height);
+    const dw = photoImg.width * scale, dh = photoImg.height * scale;
+    ctx.drawImage(photoImg, 42 + (556 - dw) / 2, 42 + (300 - dh) / 2, dw, dh);
+  } else {
+    const sample = woodTexture(base, pattern, 384).image;
+    ctx.drawImage(sample, 42, 42, 556, 300);
+  }
   const sheen = ctx.createLinearGradient(42, 42, 598, 342);
   sheen.addColorStop(0, 'rgba(255,255,255,.34)');
   sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
