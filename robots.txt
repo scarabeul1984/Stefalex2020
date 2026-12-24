@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scarabeul1984.github.io/Stefalex2020/sitemap.xml

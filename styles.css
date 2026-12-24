@@ -164,3 +164,8 @@ body.entered #controlsHint{opacity:1}
   .loader-door span{animation:none}
   #drawer{animation:none}
 }
+
+.seo-nav{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:30;display:flex;gap:14px;padding:5px 14px;border-radius:999px;background:rgba(23,16,11,.55);backdrop-filter:blur(8px)}
+.seo-nav a{color:rgba(255,240,214,.82);font-size:11.5px;text-decoration:none;letter-spacing:.02em}
+.seo-nav a:hover{color:#f2c879}
+@media (max-width:760px){.seo-nav{display:none}}
