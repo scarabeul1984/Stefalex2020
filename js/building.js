@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
-import { ROOMS, ROOM_SIZE, roomById } from './content.js';
-import { woodTexture, wallTexture, marbleTexture, rugTexture, posterTexture, signTexture, doorTexture } from './textures.js';
+import { ROOMS, ROOM_SIZE, roomById } from './content.js?v=4';
+import { woodTexture, wallTexture, marbleTexture, rugTexture, posterTexture, signTexture, doorTexture } from './textures.js?v=4';
 
 const WALL_H = 4.7;
 const DOOR_W = 2.3;
@@ -421,12 +421,11 @@ export function buildBuilding(scene) {
   for (const room of ROOMS) {
     const { x, z } = room.center;
     chandelier(room, ['hol', 'galeria', 'deviz'].includes(room.id));
-    plant(x - 7.1, z - 7.1, 1.05);
-    plant(x + 7.1, z + 7.1, 0.92);
+    plant(x - 7.25, z - 7.25, 0.88);
     if (room.id === 'hol') {
-      pedestal(room, x - 4.6, z + 4.4, '#b98a58', 'herringbone', 'Herringbone');
-      pedestal(room, x + 4.6, z + 4.4, '#68452f', 'chevron', 'Chevron');
-      sofa(x - 4.7, z + 6.8, Math.PI, 0x5d4030);
+      pedestal(room, x - 5.7, z + 3.2, '#b98a58', 'herringbone', 'Herringbone');
+      pedestal(room, x + 5.7, z + 3.2, '#68452f', 'chevron', 'Chevron');
+      sofa(x - 4.9, z + 6.9, Math.PI, 0x5d4030);
       // columns
       for (const [cx, cz] of [[-6.4, -6.4], [6.4, -6.4], [-6.4, 6.4], [6.4, 6.4]]) {
         cyl(0.42, 0.5, WALL_H, marble, x + cx, WALL_H / 2, z + cz, { collider: true });
@@ -435,10 +434,10 @@ export function buildBuilding(scene) {
       }
     }
     if (room.id === 'lemnului') {
-      pedestal(room, x - 4.8, z - 2.6, '#8a5a33', 'drept', 'Parchet masiv');
-      pedestal(room, x, z - 3.4, '#c49a68', 'drept', 'Stratificat');
-      pedestal(room, x + 4.8, z - 2.6, '#b7a58e', 'drept', 'Laminat');
-      pedestal(room, x + 5.3, z + 3.9, '#b98a58', 'herringbone', 'Herringbone');
+      pedestal(room, x - 5.1, z - 4.9, '#8a5a33', 'drept', 'Parchet masiv');
+      pedestal(room, x + 5.1, z - 4.9, '#c49a68', 'drept', 'Stratificat');
+      pedestal(room, x - 5.1, z + 1.9, '#b7a58e', 'drept', 'Laminat');
+      pedestal(room, x + 5.1, z + 3.9, '#b98a58', 'herringbone', 'Herringbone');
       // leaning plank rack
       for (let i = 0; i < 6; i++) {
         box(0.62, 3.1, 0.09, mat({ map: woodTexture(['#8a5a33', '#b98a58', '#77563c', '#d9c7a9', '#9a5a3c', '#68452f'][i], 'drept', 256), roughness: 0.5 }),
@@ -447,9 +446,9 @@ export function buildBuilding(scene) {
       colliders.push({ minX: x - 7.4, maxX: x - 2.8, minZ: z + 6.2, maxZ: z + 7.6 });
     }
     if (room.id === 'galeria') {
-      pedestal(room, x - 5.2, z + 4.8, '#b98a58', 'herringbone', 'Schimbă modelul');
-      pedestal(room, x + 5.2, z + 4.8, '#68452f', 'chevron', 'Schimbă lemnul');
-      sofa(x + 4.9, z + 6.6, Math.PI, 0x2f2620);
+      pedestal(room, x - 5.9, z + 4.4, '#b98a58', 'herringbone', 'Schimbă modelul');
+      pedestal(room, x + 5.9, z + 4.4, '#68452f', 'chevron', 'Schimbă lemnul');
+      sofa(x - 4.9, z + 6.8, Math.PI, 0x2f2620);
       // rotating sample disc in centre
       cyl(1.55, 1.7, 0.22, marble, x, 0.11, z - 1.2, { collider: true });
       const disc = cyl(1.32, 1.32, 0.09, mat({ map: woodTexture('#b98a58', 'herringbone', 512), roughness: 0.32 }),
@@ -457,42 +456,47 @@ export function buildBuilding(scene) {
       animated.samples.push(disc);
     }
     if (room.id === 'atelier') {
-      // workbench
-      box(1.5, 0.18, 4.6, midWood, x - 6.6, 0.95, z - 1.5, { collider: true, colliderW: 1.5, colliderD: 4.6 });
-      for (const sz of [-2.05, 2.05]) box(1.3, 0.95, 0.18, darkWood, x - 6.6, 0.47, z - 1.5 + sz, {});
+      // workbench against the north wall, west of the door
+      box(4.6, 0.18, 1.5, midWood, x - 4.7, 0.95, z - 7.0, { collider: true, colliderW: 4.6, colliderD: 1.5 });
+      for (const sx of [-2.05, 2.05]) box(0.18, 0.95, 1.3, darkWood, x - 4.7 + sx, 0.47, z - 7.0, {});
       for (let i = 0; i < 5; i++) {
         box(2.6, 0.09, 0.42, mat({ map: woodTexture('#b98a58', 'drept', 256), roughness: 0.55 }),
-          x - 6.75, 1.1 + i * 0.1, z - 2.2, { ry: Math.PI / 2 + (i - 2) * 0.035 });
+          x - 5.4, 1.1 + i * 0.1, z - 7.1, { ry: (i - 2) * 0.035 });
       }
       const saw = cyl(0.42, 0.42, 0.045, mat({ color: 0xb8bcc2, roughness: 0.3, metalness: 0.85 }),
-        x - 6.45, 1.32, z + 0.35, { rx: Math.PI / 2, userData: { type: 'exhibit', roomId: room.id, label: 'Unelte profesionale' }, interactive: true });
+        x - 3.1, 1.32, z - 6.9, { rx: Math.PI / 2, userData: { type: 'exhibit', roomId: room.id, label: 'Unelte profesionale' }, interactive: true });
+      // plank stack along the east wall
+      for (let i = 0; i < 6; i++) {
+        box(0.44, 0.09, 3.4, mat({ map: woodTexture(i % 2 ? '#a97443' : '#8a5a33', 'drept', 256), roughness: 0.6 }),
+          x + 7.35, 0.12 + i * 0.1, z - 4.6, { ry: (i % 3 - 1) * 0.02 });
+      }
+      colliders.push({ minX: x + 6.9, maxX: x + 7.8, minZ: z - 6.4, maxZ: z - 2.8 });
       animated.samples.push(saw);
-      pedestal(room, x - 5.0, z + 3.4, '#77563c', 'chevron', 'Montaj precis');
-      pedestal(room, x + 5.0, z + 3.4, '#b98a58', 'herringbone', 'Finisaj premium');
-      table(x, z + 4.6, 1.05);
+      pedestal(room, x - 5.5, z + 4.9, '#77563c', 'chevron', 'Montaj precis');
+      pedestal(room, x + 5.5, z + 4.9, '#b98a58', 'herringbone', 'Finisaj premium');
     }
     if (room.id === 'restaurare') {
       // before / after platforms
       const before = box(3.6, 0.22, 3.0, mat({ map: woodTexture('#7a6a55', 'mozaic', 512), roughness: 0.95 }),
-        x - 3.4, 0.11, z - 2.4, { collider: true, userData: { type: 'exhibit', roomId: room.id, label: 'Înainte de rașchetare' }, interactive: true });
+        x - 3.7, 0.11, z - 4.7, { collider: true, userData: { type: 'exhibit', roomId: room.id, label: 'Înainte de rașchetare' }, interactive: true });
       const after = box(3.6, 0.22, 3.0, mat({ map: woodTexture('#a97443', 'mozaic', 512), roughness: 0.3 }),
-        x + 3.4, 0.11, z - 2.4, { collider: true, userData: { type: 'exhibit', roomId: room.id, label: 'După recondiționare' }, interactive: true });
-      plane(1.5, 0.44, mat({ map: signTexture('ÎNAINTE', ''), roughness: 0.6 }), x - 3.4, 0.72, z - 0.82, { rx: -0.25 });
-      plane(1.5, 0.44, mat({ map: signTexture('DUPĂ', ''), roughness: 0.6 }), x + 3.4, 0.72, z - 0.82, { rx: -0.25 });
+        x + 3.7, 0.11, z - 4.7, { collider: true, userData: { type: 'exhibit', roomId: room.id, label: 'După recondiționare' }, interactive: true });
+      plane(1.5, 0.44, mat({ map: signTexture('ÎNAINTE', ''), roughness: 0.6 }), x - 3.7, 0.72, z - 3.05, { rx: -0.25 });
+      plane(1.5, 0.44, mat({ map: signTexture('DUPĂ', ''), roughness: 0.6 }), x + 3.7, 0.72, z - 3.05, { rx: -0.25 });
       // sander machine
-      const sander = new THREE.Group(); sander.position.set(x - 5.6, 0, z + 1.6); sander.rotation.y = 0.7; group.add(sander);
+      const sander = new THREE.Group(); sander.position.set(x + 3.1, 0, z + 5.7); sander.rotation.y = -0.55; group.add(sander);
       box(1.15, 0.62, 0.78, mat({ color: 0x37505e, roughness: 0.45, metalness: 0.35 }), 0, 0.48, 0,
         { parent: sander, userData: { type: 'exhibit', roomId: room.id, label: 'Mașină de rașchetat cu aspirare' }, interactive: true });
       cyl(0.3, 0.3, 0.72, blackMetal, 0, 0.3, 0.48, { parent: sander, rz: Math.PI / 2 });
       cyl(0.045, 0.045, 1.5, blackMetal, 0, 1.25, -0.55, { parent: sander, rx: 0.62 });
-      colliders.push({ minX: x - 6.35, maxX: x - 4.85, minZ: z + 0.9, maxZ: z + 2.3 });
-      pedestal(room, x - 5.4, z + 4.6, '#8a5a33', 'mozaic', 'Mozaic restaurat');
-      pedestal(room, x + 5.4, z + 4.6, '#b98a58', 'drept', 'Lac sau ulei');
+      colliders.push({ minX: x + 2.35, maxX: x + 3.85, minZ: z + 5.0, maxZ: z + 6.4 });
+      pedestal(room, x - 5.7, z + 5.2, '#8a5a33', 'mozaic', 'Mozaic restaurat');
+      pedestal(room, x + 6.1, z + 2.2, '#b98a58', 'drept', 'Lac sau ulei');
     }
     if (room.id === 'salon') {
-      sofa(x - 2.8, z + 2.8, Math.PI * 0.92, 0x74513a);
-      sofa(x + 3.4, z + 2.8, Math.PI * 1.08, 0x5d4030);
-      table(x, z + 1.1, 1.0);
+      sofa(x - 2.95, z + 3.5, Math.PI, 0x74513a);
+      sofa(x + 2.95, z + 3.5, Math.PI, 0x5d4030);
+      table(x, z + 1.5, 0.95);
       // fireplace on north wall
       box(3.4, 2.5, 0.72, marble, x, 1.25, z - 7.95, { collider: true, colliderW: 3.4, colliderD: 0.9 });
       box(1.7, 1.25, 0.2, blackMetal, x, 0.78, z - 7.55, {});
@@ -511,27 +515,27 @@ export function buildBuilding(scene) {
       const fireLight = new THREE.PointLight(0xff9a4a, 26, 11, 2);
       fireLight.position.set(x, 1.1, z - 6.9); group.add(fireLight);
       animated.fires.push(fireLight);
-      pedestal(room, x - 5.6, z - 4.4, '#9a5a3c', 'versailles', '25+ ani experiență');
-      pedestal(room, x + 5.6, z - 4.4, '#b98a58', 'herringbone', '900+ proiecte');
+      pedestal(room, x - 6.1, z - 5.1, '#9a5a3c', 'versailles', '25+ ani experiență');
+      pedestal(room, x + 6.1, z - 5.1, '#b98a58', 'herringbone', '900+ proiecte');
     }
     if (room.id === 'ghid') {
-      pedestal(room, x - 4.8, z - 2.8, '#d9c7a9', 'drept', 'Umiditatea șapei');
-      pedestal(room, x, z - 3.6, '#b98a58', 'herringbone', 'Încălzire în pardoseală');
-      pedestal(room, x + 4.8, z - 2.8, '#68452f', 'chevron', 'Rost de dilatație');
-      sofa(x - 4.5, z + 6.2, Math.PI, 0x8a6a4a);
-      table(x, z + 3.8, 0.9);
+      pedestal(room, x - 5.1, z - 4.9, '#d9c7a9', 'drept', 'Umiditatea șapei');
+      pedestal(room, x + 5.1, z - 4.9, '#b98a58', 'herringbone', 'Încălzire în pardoseală');
+      pedestal(room, x - 5.1, z + 3.6, '#68452f', 'chevron', 'Rost de dilatație');
+      sofa(x + 4.6, z + 6.5, Math.PI, 0x8a6a4a);
+      table(x + 4.6, z + 4.55, 0.82);
     }
     if (room.id === 'deviz') {
-      desk(room, x - 4.7, z - 4.6, 0.32, 'Calculator de deviz');
-      pedestal(room, x - 5.4, z + 3.8, '#68452f', 'herringbone', 'Tarife orientative');
-      pedestal(room, x + 5.4, z + 3.8, '#b98a58', 'drept', 'Deviz clar');
+      desk(room, x - 4.8, z - 5.1, 0.12, 'Calculator de deviz');
+      pedestal(room, x - 6.1, z + 2.7, '#68452f', 'herringbone', 'Tarife orientative');
+      pedestal(room, x + 6.1, z + 2.7, '#b98a58', 'drept', 'Deviz clar');
       sofa(x + 4.7, z + 6.5, Math.PI, 0x33241a);
     }
     if (room.id === 'contact') {
-      desk(room, x - 4.4, z - 4.8, 0.28, 'Recepție · 0742 702 929');
-      sofa(x - 3.6, z + 4.4, Math.PI, 0x74513a);
-      table(x - 3.6, z + 2.7, 0.85);
-      pedestal(room, x + 5.2, z + 3.8, '#b98a58', 'versailles', 'București și Ilfov');
+      desk(room, x - 4.7, z - 5.1, 0.12, 'Recepție · 0742 702 929');
+      sofa(x - 4.6, z + 6.5, Math.PI, 0x74513a);
+      table(x - 4.6, z + 4.55, 0.82);
+      pedestal(room, x + 5.9, z + 3.6, '#b98a58', 'versailles', 'București și Ilfov');
     }
   }
 

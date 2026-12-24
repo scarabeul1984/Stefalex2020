@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { buildBuilding } from './building.js';
-import { ROOMS, ROOM_SIZE, roomById, TOUR_ORDER, drawerHTML, bindDrawer } from './content.js';
-import { WOODS, PATTERNS } from './textures.js';
+import { buildBuilding } from './building.js?v=4';
+import { ROOMS, ROOM_SIZE, roomById, TOUR_ORDER, drawerHTML, bindDrawer } from './content.js?v=4';
+import { WOODS, PATTERNS } from './textures.js?v=4';
 
 const config = window.siteConfig || {};
 const $ = (s) => document.querySelector(s);

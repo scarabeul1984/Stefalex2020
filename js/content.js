@@ -1,4 +1,4 @@
-import { WOODS, PATTERNS } from './textures.js';
+import { WOODS, PATTERNS } from './textures.js?v=4';
 
 export const ROOM_SIZE = 17;
 export const ROOMS = [
