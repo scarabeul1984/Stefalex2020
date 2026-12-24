@@ -427,7 +427,6 @@ export function buildBuilding(scene) {
       pedestal(room, x - 4.6, z + 4.4, '#b98a58', 'herringbone', 'Herringbone');
       pedestal(room, x + 4.6, z + 4.4, '#68452f', 'chevron', 'Chevron');
       sofa(x - 4.7, z + 6.8, Math.PI, 0x5d4030);
-      table(x, z + 4.55, 0.82);
       // columns
       for (const [cx, cz] of [[-6.4, -6.4], [6.4, -6.4], [-6.4, 6.4], [6.4, 6.4]]) {
         cyl(0.42, 0.5, WALL_H, marble, x + cx, WALL_H / 2, z + cz, { collider: true });

@@ -425,21 +425,30 @@ window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 
 /* Joystick + forward button (touch) */
-const joy = { active: false, x: 0, y: 0 };
+const joy = { active: false, x: 0, y: 0, pointerId: null };
 const joystickEl = $('#joystick');
 const knobEl = $('#joystickKnob');
 joystickEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
   joy.active = true;
-  joystickEl.setPointerCapture(e.pointerId);
+  joy.pointerId = e.pointerId;
+  try { joystickEl.setPointerCapture(e.pointerId); } catch {}
   moveJoystick(e);
 });
-joystickEl.addEventListener('pointermove', (e) => { if (joy.active) moveJoystick(e); });
-const endJoy = () => {
-  joy.active = false; joy.x = 0; joy.y = 0;
+window.addEventListener('pointermove', (e) => {
+  if (joy.active && e.pointerId === joy.pointerId) {
+    e.preventDefault();
+    moveJoystick(e);
+  }
+}, { passive: false });
+const endJoy = (e) => {
+  if (e && joy.pointerId !== null && e.pointerId !== joy.pointerId) return;
+  joy.active = false; joy.x = 0; joy.y = 0; joy.pointerId = null;
   knobEl.style.transform = 'translate(-50%,-50%)';
 };
-joystickEl.addEventListener('pointerup', endJoy);
-joystickEl.addEventListener('pointercancel', endJoy);
+window.addEventListener('pointerup', endJoy);
+window.addEventListener('pointercancel', endJoy);
 function moveJoystick(e) {
   const rect = joystickEl.getBoundingClientRect();
   let dx = e.clientX - (rect.left + rect.width / 2);
@@ -555,8 +564,13 @@ function updateMovement(dt) {
   if (keys.has('q')) player.yaw += dt * 1.7;
   if (keys.has('e')) player.yaw -= dt * 1.7;
   if (joy.active) {
-    move.add(fwd.clone().multiplyScalar(-joy.y));
-    move.add(right.clone().multiplyScalar(joy.x));
+    const dead = 0.12;
+    const jx = Math.abs(joy.x) < dead ? 0 : joy.x;
+    const jy = Math.abs(joy.y) < dead ? 0 : joy.y;
+    // left/right on the stick turns the camera; up/down walks
+    player.yaw -= jx * dt * 2.05;
+    move.add(forwardVec().multiplyScalar(-jy));
+    move.add(rightVec().multiplyScalar(jx * 0.32));
   }
   if (forwardHeld) move.add(fwd);
   let speed = keys.has('shift') ? 5.4 : 3.15;
